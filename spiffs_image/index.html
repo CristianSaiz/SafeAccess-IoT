@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SafeAccess-IoT Provisioning</title>
+<style>
+body{font-family:sans-serif;background:#0f172a;color:#f8fafc;display:flex;justify-content:center;padding:20px}
+.card{background:#1e293b;padding:24px;border-radius:12px;max-width:400px;width:100%;border:1px solid #38bdf8}
+h2{margin-top:0;color:#38bdf8}label{display:block;margin-top:12px;font-size:0.9rem}
+input{width:100%;padding:8px;margin-top:4px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box}
+button{margin-top:20px;width:100%;padding:10px;background:#10b981;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>SafeAccess-IoT Setup</h2>
+<form method="POST" action="/save">
+<label>Wi-Fi SSID</label><input name="ssid" required>
+<label>Wi-Fi Password</label><input name="pass" type="password" required>
+<label>ThingsBoard Token</label><input name="tb_token" required>
+<label>IP Camara Movil (ej. 192.168.1.50)</label><input name="cam_ip" required>
+<label>Telegram Bot Token</label><input name="tg_token">
+<label>Telegram Chat ID</label><input name="tg_chat">
+<button type="submit">Guardar en SPIFFS y Reiniciar</button>
+</form>
+</div>
+</body>
+</html>

@@ -1,0 +1,31 @@
+idf_component_register(
+    SRCS
+        "src/main.c"
+        "src/hal_sensors.c"
+        "src/hal_actuators.c"
+        "src/oled_ui.c"
+        "src/wifi_manager.c"
+        "src/mqtt_tb.c"
+        "src/telegram_cam.c"
+        "src/ota_manager.c"
+        "src/security_fsm.c"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        nvs_flash
+        esp_netif
+        esp_event
+        esp_wifi
+        esp_http_server
+        esp_http_client
+        esp_https_ota
+        app_update
+        mbedtls
+        mqtt
+        json
+        esp_adc
+        driver
+        esp_timer
+        spiffs
+        bt
+)
