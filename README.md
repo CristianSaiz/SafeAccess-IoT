@@ -43,14 +43,14 @@ El microcontrolador ESP32-WROOM-32 aísla completamente el plano de control fís
 
 ### 2.2 Tabla Maestra de Tareas FreeRTOS
 
-| Nombre Exacto de Tarea | Core | Prioridad (0-24) | Stack (Bytes) | Período / Disparo | Mecanismo IPC Asociado | Propósito Técnico en la Arquitectura |
+| Tarea | Core | Prio | Stack | Disparo / Período | IPC Asociado | Responsabilidad Crítica |
 | :--- | :---: | :---: | :---: | :--- | :--- | :--- |
-| `vTask_Security_FSM` | Core 1 | 10 | 4096 | Evento en cola o timeout de 200 ms | `q_gpio_events`, `eg_system_events` (lectura); `q_telemetry_ui`, `q_telegram_alerts` (escritura) | FSM de seguridad física, filtrado multicapa, validación PIN IR, temporización del relé de 5s y refresco del Task Watchdog (TWDT). |
-| `vTask_OLED_UI` | Core 1 | 3 | 3072 | Periódica cada 250 ms (`vTaskDelayUntil`) | `q_telemetry_ui` (lectura con `xQueuePeek`) | Renderizado en display SH1106/SSD1306 sobre bus I2C a 400 kHz de IP de red, estado de la cerradura y barra métrica de proximidad. |
-| `vTask_WiFi_Manager` | Core 0 | 6 | 4096 | Reactiva por eventos LwIP / bucle de red | `eg_system_events` (lectura / escritura de bits de estado) | Montaje de SPIFFS, conexión STA con Modem-Sleep (`WIFI_PS_MIN_MODEM`) y fallback tras 5 fallos a SoftAP (192.168.4.1) + BLE NimBLE. |
-| `vTask_MQTT_ThingsBoard` | Core 0 | 5 | 4096 | Periódica cada 3000 ms tras conexión | `q_telemetry_ui` (lectura con `xQueuePeek`), `eg_system_events` (escritura) | Publicación de telemetría JSON formateada a ThingsBoard y despacho de llamadas RPC remotas (`openDoor`). |
-| `vTask_Telegram_Photo` | Core 0 | 5 | 8192 | Asíncrona bajo demanda (`portMAX_DELAY`) | `q_telegram_alerts` (lectura con `xQueueReceive`) | Descarga HTTP en búfer RAM de 32 KB del fotograma del smartphone y transmisión TLS multipart/form-data al Bot de Telegram. |
-| `vTask_OTA` | Core 0 | 4 | 8192 | Disparo por evento bajo demanda | `eg_system_events` (espera por `OTA_REQUEST_BIT`) | Descarga de imagen binaria mediante `esp_https_ota`, validación de integridad SHA-256 y conmutación entre slots `ota_0` y `ota_1`. |
+| `vTask_Security_FSM` | Core 1 | 10 | 4096 B | Cola ISR o timeout 200 ms | • `q_gpio_events`<br>• `q_telemetry_ui`<br>• `q_telegram_alerts` | FSM de seguridad, filtro multicapa (PIR + HC-SR04 + LDR), PIN IR, relé 5s y refresco TWDT. |
+| `vTask_OLED_UI` | Core 1 | 3 | 3072 B | Cada 250 ms (`vTaskDelayUntil`) | • `q_telemetry_ui` (`xQueuePeek`) | Refresco I2C a 400 kHz de barra de proximidad y estado local sin vaciar cola. |
+| `vTask_WiFi_Manager` | Core 0 | 6 | 4096 B | Eventos de red LwIP | • `eg_system_events` | Montaje SPIFFS, conexión STA con Modem-Sleep y conmutación SoftAP / BLE tras 5 fallos. |
+| `vTask_MQTT_TB` | Core 0 | 5 | 4096 B | Cada 3000 ms (`vTaskDelayUntil`) | • `q_telemetry_ui` (`xQueuePeek`)<br>• `eg_system_events` | Publicación JSON a ThingsBoard Cloud y procesado de comandos RPC (`openDoor`). |
+| `vTask_Telegram_Cam` | Core 0 | 5 | 8192 B | Evento en cola (`portMAX_DELAY`) | • `q_telegram_alerts` | Petición HTTP GET a cámara móvil en RAM (32 KB) y reenvío HTTPS multipart a Telegram. |
+| `vTask_OTA` | Core 0 | 4 | 8192 B | Evento `OTA_REQUEST_BIT` | • `eg_system_events` | Descarga de firmware mediante `esp_https_ota`, validación TLS y control de rollback. |
 
 ### 2.3 Contratos IPC y Sincronización entre Núcleos
 
@@ -140,7 +140,9 @@ La lógica central de control se modela como una máquina de estados finita dete
    Si durante el muestreo en reposo el canal ADC1_CH6 registra una caída abrupta de tensión por debajo del umbral de seguridad fijado en código (`LDR_SABOTAGE_MV_MIN = 250 mV`) mientras la puerta está bloqueada, se interpreta como un intento de manipulación física, sabotaje por oclusión intencionada del sensor o corte de línea eléctrica. Se activa una señal acústica continua de $3000\text{ Hz}$, se marca la bandera `sabotage_detected = true` y se despacha una alerta prioritaria a Telegram.
 5. **`SEC_STATE_ACCESS_GRANTED` (Desbloqueo de Acceso Autorizado):**
    Activación de la bobina del relé en GPIO 2 (nivel lógico alto), encendido de LED verde, apagado de LED rojo y emisión de un pitido breve de confirmación de maniobra ($2500\text{ Hz}$ durante $150\text{ ms}$). Se registra la marca de tiempo límite en microsegundos:
-   $$\text{unlock\_deadline\_us} = \text{esp\_timer\_get\_time}() + 5\,000\,000\ \mu\text{s}$$
+   ```c
+   unlock_deadline_us = esp_timer_get_time() + (5 * 1000000LL); /* 5 segundos */
+   ```
    El estado se retiene de forma determinista durante exactamente 5 segundos. Transcurrido este intervalo, el relé conmuta a nivel bajo, el solenoide vuelve a su posición de reposo por muelle mecánico, se incrementa el contador local `access_count` y la FSM retorna a `SEC_STATE_ARMED_IDLE`.
 
 ### 4.2 Mecanismos de Apertura de Cerradura
