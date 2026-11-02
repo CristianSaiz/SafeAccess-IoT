@@ -20,7 +20,7 @@ static rmt_symbol_word_t s_rmt_raw_symbols[64];
 static char s_pin_buffer[5] = {0};
 static int s_pin_idx = 0;
 
-/* --- Rutina de Interrupción (ISR) en IRAM: Cero bloqueos, cero logs --- */
+/* ISR para eventos de GPIO */
 static void IRAM_ATTR gpio_isr_handler(void *arg)
 {
     uint32_t gpio_num = (uint32_t)arg;
@@ -51,7 +51,7 @@ esp_err_t hal_sensors_init(QueueHandle_t intr_queue)
     if (intr_queue == NULL) return ESP_ERR_INVALID_ARG;
     s_intr_queue = intr_queue;
 
-    /* 1. Configuración ADC1_CH6 (GPIO 34) + Calibración eFuse */
+    /* Configuración de ADC1_CH6 y calibración */
     adc_oneshot_unit_init_cfg_t init_config = {
         .unit_id = PIN_LDR_ADC_UNIT,
         .ulp_mode = ADC_ULP_MODE_DISABLE,
@@ -75,7 +75,7 @@ esp_err_t hal_sensors_init(QueueHandle_t intr_queue)
     }
 #endif
 
-    /* 2. Configuración Ultrasonidos HC-SR04 (Trigger GPIO 17, Echo GPIO 16) */
+    /* Configuración del sensor ultrasónico HC-SR04 */
     gpio_config_t trig_conf = {
         .pin_bit_mask = (1ULL << PIN_HC_TRIG),
         .mode = GPIO_MODE_OUTPUT,
@@ -95,7 +95,7 @@ esp_err_t hal_sensors_init(QueueHandle_t intr_queue)
     };
     ESP_ERROR_CHECK(gpio_config(&echo_conf));
 
-    /* 3. Configuración PIR (GPIO 13, POSEDGE) y Timbre (GPIO 19, NEGEDGE con Pull-Up) */
+    /* Configuración de interrupciones para PIR y timbre */
     gpio_config_t pir_conf = {
         .pin_bit_mask = (1ULL << PIN_PIR_SENSOR),
         .mode = GPIO_MODE_INPUT,
@@ -118,7 +118,7 @@ esp_err_t hal_sensors_init(QueueHandle_t intr_queue)
     ESP_ERROR_CHECK(gpio_isr_handler_add(PIN_PIR_SENSOR, gpio_isr_handler, (void *)PIN_PIR_SENSOR));
     ESP_ERROR_CHECK(gpio_isr_handler_add(PIN_DOORBELL_BTN, gpio_isr_handler, (void *)PIN_DOORBELL_BTN));
 
-    /* 4. Configuración Receptor IR TSOP1838 mediante periférico RMT RX (GPIO 4) */
+    /* Configuración del receptor IR mediante periférico RMT */
     rmt_rx_channel_config_t rx_chan_cfg = {
         .clk_src = RMT_CLK_SRC_DEFAULT,
         .resolution_hz = 1000000, /* 1 MHz: 1 tick = 1 us */

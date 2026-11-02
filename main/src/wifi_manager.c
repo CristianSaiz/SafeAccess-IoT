@@ -144,7 +144,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t e
 
 esp_err_t wifi_manager_init(void)
 {
-    /* 1. Montar partición SPIFFS */
+    /* Montaje de partición SPIFFS */
     esp_vfs_spiffs_conf_t spiffs_conf = {
         .base_path = "/spiffs",
         .partition_label = "storage",
@@ -157,7 +157,7 @@ esp_err_t wifi_manager_init(void)
     }
     parse_spiffs_config();
 
-    /* 2. Inicialización única de LwIP y Event Loop (Regla contra Asserts) */
+    /* Inicialización de pila de red y bucle de eventos */
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_create_default_wifi_sta();

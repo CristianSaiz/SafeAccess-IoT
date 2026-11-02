@@ -85,7 +85,7 @@ void vTask_MQTT_ThingsBoard(void *pvParameters)
                 char *json_str = cJSON_PrintUnformatted(root);
                 if (json_str != NULL) {
                     esp_mqtt_client_publish(s_mqtt_client, "v1/devices/me/telemetry", json_str, 0, 1, 0);
-                    /* Regla crítica de memoria: liberar siempre el buffer devuelto por cJSON_Print */
+                    /* Liberar buffer devuelto por cJSON */
                     free(json_str);
                 }
                 cJSON_Delete(root);

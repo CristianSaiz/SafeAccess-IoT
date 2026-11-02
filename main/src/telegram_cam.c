@@ -137,7 +137,7 @@ void vTask_Telegram_Photo(void *pvParameters)
                 ESP_LOGW(TAG, "Smartphone IP Webcam no accesible en %s:8080", cfg.cam_ip);
             }
 
-            /* Liberación obligatoria del buffer de imagen para prevenir Memory Leaks */
+            /* Liberar buffer de imagen */
             free(jpeg_ram_buf);
             ESP_LOGI(TAG, "Heap libre tras envio Telegram: %lu bytes", esp_get_free_internal_heap_size());
         }

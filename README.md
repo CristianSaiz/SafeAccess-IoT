@@ -14,7 +14,7 @@
 
 SafeAccess-IoT es un nodo empotrado de control de accesos perimetral y seguridad física diseñado sobre el microcontrolador ESP32-WROOM-32. El sistema resuelve las deficiencias habituales de las alarmas convencionales —específicamente la saturación por falsas alarmas debidas a corrientes de convección térmica o animales domésticos— mediante una arquitectura de validación física multicapa ejecutada en tiempo real estricto: detección volumétrica por infrarrojos pasivos (PIR), verificación de proximidad por tiempo de vuelo ultrasónico (<100 cm), monitorización de sabotaje lumínico perimetral por fotorresistencia calibrada y autenticación local por demodulación de código PIN infrarrojo.
 
-Para solventar el elevado coste y la dependencia de plataformas propietarias en la videoverificación remota, SafeAccess-IoT elimina la necesidad de módulos de cámara dedicados con memoria PSRAM externa (tipo ESP32-CAM). En su lugar, implementa una pasarela de captura HTTP/HTTPS que recupera bajo demanda fotogramas JPEG desde un smartphone reciclado que ejecuta un servidor HTTP ligero en la red local (`http://<CAM_IP>:8080/shot.jpg`). El microcontrolador descarga el fotograma en un búfer dinámico en RAM interna de 32 KB y lo despacha de forma asíncrona hacia la API de Telegram mediante transacciones HTTPS multipart/form-data con validación de certificados TLS, combinando la supervisión cloud mediante telemetría MQTT y comandos remotos RPC en ThingsBoard.
+Para evitar el uso de cámaras dedicadas con memoria PSRAM externa (tipo ESP32-CAM) o servicios comerciales con cuotas mensuales, el sistema reutiliza un smartphone en desuso mediante una aplicación de cámara IP local (`http://<CAM_IP>:8080/shot.jpg`). Cuando la FSM confirma una intrusión o pulsación del timbre, el ESP32 descarga el fotograma JPEG en memoria RAM y lo envía a Telegram mediante peticiones HTTPS multipart/form-data, integrando simultáneamente telemetría y mandos remotos RPC en ThingsBoard.
 
 ---
 
@@ -26,7 +26,7 @@ El nodo SafeAccess-IoT orquesta periféricos físicos de seguridad perimetral, a
   <img src="docs/img/diagrama_fisico.png" alt="Esquema General de Entradas, Salidas y Red de SafeAccess-IoT" width="850">
 </p>
 
-### 2.1 Segregación Asimétrica de Núcleos (xTaskCreatePinnedToCore)
+### 2.1 Distribución de tareas en arquitectura Dual-Core (FreeRTOS)
 
 El procesador ESP32 integra dos núcleos de procesamiento independientes: Core 0 (PRO_CPU, Protocol CPU) y Core 1 (APP_CPU, Application CPU). En aplicaciones IoT concurrentes, la pila de red (LwIP), el controlador de radio Wi-Fi 802.11 b/g/n, las capas criptográficas mbedTLS y los protocolos de aplicación (MQTT, HTTP Server, BLE) introducen una latencia impredecible y ráfagas prolongadas de interrupciones de alta prioridad en el planificador del sistema operativo.
 
@@ -276,7 +276,7 @@ safeaccess_iot/
 └── main/                          # Componente principal de la aplicación
     ├── CMakeLists.txt             # Registro de fuentes, includes y regla de imagen SPIFFS
     ├── include/                   # Cabeceras públicas y contratos de tipos
-    │   ├── pinout.h               # Asignación de pines con inmunidad de silicio
+    │   ├── pinout.h               # Asignación física de pines GPIO y periféricos
     │   ├── app_types.h            # Estructuras IPC, bits EventGroup y estados FSM
     │   ├── hal_sensors.h          # Drivers LDR (ADC1), PIR, HC-SR04 y receptor RMT IR
     │   ├── hal_actuators.h        # Drivers relé 12V, zumbador PWM LEDC y LEDs de estado
@@ -294,7 +294,7 @@ safeaccess_iot/
         ├── mqtt_tb.c              # Serialización JSON (cJSON) y procesamiento de RPC
         ├── telegram_cam.c         # Manejo dinámico de búfer JPEG en RAM y despacho TLS
         ├── ota_manager.c          # Validación de partición y cancelación de rollback
-        ├── security_fsm.c         # Lazo cerrado determinista y alimentación de TWDT
+        ├── security_fsm.c         # Bucle de control de seguridad y refresco de Watchdog
         └── main.c                 # app_main(): NVS, colas IPC y pinning dual-core
 ```
 

@@ -44,12 +44,12 @@ void vTask_Security_FSM(void *pvParameters)
         /* Alimentar al Task Watchdog Timer (TWDT < 5 s) */
         esp_task_wdt_reset();
 
-        /* 1. Muestreo periódico de sensores físicos en Core 1 */
+        /* Muestreo periódico de sensores */
         hal_ultrasonic_measure_cm(&state_msg.distance_cm);
         hal_ldr_read_mv(&state_msg.ldr_mv);
         strncpy(state_msg.ip_addr, wifi_manager_get_ip(), sizeof(state_msg.ip_addr) - 1);
 
-        /* 2. Evaluación de sabotaje óptico perimetral en LDR */
+        /* Comprobación de sabotaje lumínico en LDR */
         if (state_msg.ldr_mv < LDR_SABOTAGE_MV_MIN && !state_msg.lock_open) {
             if (!state_msg.sabotage_detected) {
                 state_msg.sabotage_detected = true;
@@ -70,7 +70,7 @@ void vTask_Security_FSM(void *pvParameters)
             state_msg.sabotage_detected = false;
         }
 
-        /* 3. Verificación de código PIN por mando IR (TSOP1838) */
+        /* Comprobación de PIN recibido por IR */
         if (hal_ir_poll_pin(rx_pin)) {
             if (strcmp(rx_pin, cfg.ir_pin) == 0) {
                 ESP_LOGI(TAG, "PIN IR correcto. Desbloqueando cerradura durante 5 s");
@@ -87,7 +87,7 @@ void vTask_Security_FSM(void *pvParameters)
             }
         }
 
-        /* 4. Verificación de comando remoto RPC desde ThingsBoard ("Abrir Puerta") */
+        /* Comprobación de comando RPC remoto */
         EventBits_t ev = xEventGroupClearBits(eg_system_events, RPC_OPEN_DOOR_BIT);
         if (ev & RPC_OPEN_DOOR_BIT) {
             state_msg.state = SEC_STATE_ACCESS_GRANTED;
@@ -99,7 +99,7 @@ void vTask_Security_FSM(void *pvParameters)
             hal_buzzer_beep(2500, 120);
         }
 
-        /* 5. Temporización no bloqueante para cierre automático del relé tras 5 s */
+        /* Cierre automático de cerradura tras expiración del temporizador */
         if (state_msg.lock_open && (esp_timer_get_time() >= unlock_deadline_us)) {
             ESP_LOGI(TAG, "Tiempo de apertura finalizado. Cerrando solenoide.");
             state_msg.lock_open = false;
@@ -108,7 +108,7 @@ void vTask_Security_FSM(void *pvParameters)
             hal_leds_set(true, false);
         }
 
-        /* 6. Procesamiento de eventos de interrupción (PIR y Timbre) con timeout de 200 ms */
+        /* Atención a eventos en cola de interrupciones */
         if (xQueueReceive(q_gpio_events, &intr_evt, pdMS_TO_TICKS(200)) == pdTRUE) {
             if (intr_evt.type == INTR_EVT_PIR_MOTION && !state_msg.lock_open) {
                 state_msg.state = SEC_STATE_VERIFYING_PRESENCE;
@@ -149,7 +149,7 @@ void vTask_Security_FSM(void *pvParameters)
             }
         }
 
-        /* 7. Difusión 1-a-N sin inanición hacia OLED y MQTT */
+        /* Actualización de telemetría compartida con OLED y MQTT */
         xQueueOverwrite(q_telemetry_ui, &state_msg);
     }
 }

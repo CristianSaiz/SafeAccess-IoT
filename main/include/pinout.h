@@ -6,7 +6,7 @@
 
 /**
  * @file pinout.h
- * @brief Asignación congelada de pines con inmunidad de silicio para ESP32 WROOM-32.
+ * @brief Asignación de pines GPIO y buses para ESP32-WROOM-32.
  *        Evita pines de Flash SPI (GPIO 6-11) y canales ADC2 (conflicto con Wi-Fi).
  */
 
