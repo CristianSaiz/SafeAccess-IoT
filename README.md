@@ -45,12 +45,12 @@ El microcontrolador ESP32-WROOM-32 aísla completamente el plano de control fís
 
 | Tarea | Core | Prio | Stack | Disparo / Período | IPC Asociado | Responsabilidad Crítica |
 | :--- | :---: | :---: | :---: | :--- | :--- | :--- |
-| `vTask_Security_FSM` | Core 1 | 10 | 4096 B | Cola ISR o timeout 200 ms | • `q_gpio_events`<br>• `q_telemetry_ui`<br>• `q_telegram_alerts` | FSM de seguridad, filtro multicapa (PIR + HC-SR04 + LDR), PIN IR, relé 5s y refresco TWDT. |
-| `vTask_OLED_UI` | Core 1 | 3 | 3072 B | Cada 250 ms (`vTaskDelayUntil`) | • `q_telemetry_ui` (`xQueuePeek`) | Refresco I2C a 400 kHz de barra de proximidad y estado local sin vaciar cola. |
-| `vTask_WiFi_Manager` | Core 0 | 6 | 4096 B | Eventos de red LwIP | • `eg_system_events` | Montaje SPIFFS, conexión STA con Modem-Sleep y conmutación SoftAP / BLE tras 5 fallos. |
-| `vTask_MQTT_TB` | Core 0 | 5 | 4096 B | Cada 3000 ms (`vTaskDelayUntil`) | • `q_telemetry_ui` (`xQueuePeek`)<br>• `eg_system_events` | Publicación JSON a ThingsBoard Cloud y procesado de comandos RPC (`openDoor`). |
-| `vTask_Telegram_Cam` | Core 0 | 5 | 8192 B | Evento en cola (`portMAX_DELAY`) | • `q_telegram_alerts` | Petición HTTP GET a cámara móvil en RAM (32 KB) y reenvío HTTPS multipart a Telegram. |
-| `vTask_OTA` | Core 0 | 4 | 8192 B | Evento `OTA_REQUEST_BIT` | • `eg_system_events` | Descarga de firmware mediante `esp_https_ota`, validación TLS y control de rollback. |
+| `vTask_Security_FSM` | Core 1 | 10 | 4096 B | Cola ISR o timeout 200 ms | `q_gpio_events`<br>`q_telemetry_ui`<br>`q_telegram_alerts` | FSM de seguridad, filtro multicapa (PIR + HC-SR04 + LDR), PIN IR, relé 5s y refresco TWDT. |
+| `vTask_OLED_UI` | Core 1 | 3 | 3072 B | Cada 250 ms (`vTaskDelayUntil`) | `q_telemetry_ui` (`xQueuePeek`) | Refresco I2C a 400 kHz de barra de proximidad y estado local sin vaciar cola. |
+| `vTask_WiFi_Manager` | Core 0 | 6 | 4096 B | Eventos de red LwIP | `eg_system_events` | Montaje SPIFFS, conexión STA con Modem-Sleep y conmutación SoftAP / BLE tras 5 fallos. |
+| `vTask_MQTT_TB` | Core 0 | 5 | 4096 B | Cada 3000 ms (`vTaskDelayUntil`) | `q_telemetry_ui` (`xQueuePeek`)<br>`eg_system_events` | Publicación JSON a ThingsBoard Cloud y procesado de comandos RPC (`openDoor`). |
+| `vTask_Telegram_Cam` | Core 0 | 5 | 8192 B | Evento en cola (`portMAX_DELAY`) | `q_telegram_alerts` | Petición HTTP GET a cámara móvil en RAM (32 KB) y reenvío HTTPS multipart a Telegram. |
+| `vTask_OTA` | Core 0 | 4 | 8192 B | Evento `OTA_REQUEST_BIT` | `eg_system_events` | Descarga de firmware mediante `esp_https_ota`, validación TLS y control de rollback. |
 
 ### 2.3 Contratos IPC y Sincronización entre Núcleos
 
