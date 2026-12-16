@@ -1,82 +1,41 @@
-# ==============================================================================
-# .gitignore para Proyecto IoT ESP-IDF (SBC - UPM)
-# Proyecto: SafeAccess-IoT
-# ==============================================================================
-
-# ------------------------------------------------------------------------------
-# 1. OBJETOS DE COMPILACIÓN Y ESP-IDF (REGLA CRÍTICA DE RÚBRICA UPM)
-# ------------------------------------------------------------------------------
-# Prohibido subir la carpeta build/ a Git y entregas de SharePoint
+# Compilación de ESP-IDF
 build/
-sdkconfig
-sdkconfig.old
-sdkconfig.ci
+sdkconfig*
+!sdkconfig.defaults
 dependencies.lock
 version.txt
-
-# Componentes descargados automáticamente por IDF Component Manager
 managed_components/
 
-# ------------------------------------------------------------------------------
-# 2. SEGURIDAD, CREDENCIALES Y SECRETOS (CRÍTICO)
-# ------------------------------------------------------------------------------
-# Ficheros con claves de Wi-Fi, tokens de Telegram y credenciales de ThingsBoard
+# Credenciales: la configuración real no se sube (claves en README, apartado 6)
+spiffs_image/wifi_config.txt
 *.env
 *.env.*
 *.secret
 *.secrets
 credentials.json
-wifi_credentials.h
 secrets.h
-
-# Configuración real con contraseñas en SPIFFS (usar plantillas .example en su lugar)
-spiffs_image/wifi_config_real.txt
-
-# Certificados y claves privadas SSL/TLS
 *.pem
 *.crt
 *.key
 *.der
 
-# ------------------------------------------------------------------------------
-# 3. ENTORNOS DE DESARROLLO E IDEs
-# ------------------------------------------------------------------------------
-# Visual Studio Code
+# Entornos de desarrollo
 .vscode/
-!.vscode/extensions.json
-!.vscode/settings.json
-
-# CLion / JetBrains
 .idea/
 cmake-build-*/
-
-# Eclipse / Espressif IDE
 .cproject
 .project
 .settings/
 
-# ------------------------------------------------------------------------------
-# 4. ARCHIVOS TEMPORALES Y BASURA DE SISTEMA OPERATIVO
-# ------------------------------------------------------------------------------
-# Linux
+# Sistema operativo
 *~
 .directory
 .Trash-*
-
-# macOS
 .DS_Store
-.AppleDouble
-.LSOverride
 ._*
-
-# Windows
 Thumbs.db
-ehthumbs.db
 Desktop.ini
-$RECYCLE.BIN/
 
-# ==============================================================================
-# Exclusiones Internas de Desarrollo y Contexto (No subir a GitHub)
-# ==============================================================================
+# Material local de trabajo
 scripts/
 contexto_safeaccess_iot.txt

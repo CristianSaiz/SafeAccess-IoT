@@ -11,17 +11,18 @@
 esp_err_t hal_actuators_init(void);
 
 /**
- * @brief Conmuta el estado del relé de la cerradura eléctrica (1 = Abierto, 0 = Cerrado).
+ * @brief Activa (true, nivel alto en GPIO 2) o desactiva el relé de la cerradura.
+ *        Supone un módulo de relé activo a nivel alto.
  */
 esp_err_t hal_relay_set(bool open);
 
 /**
- * @brief Emite un tono PWM en el zumbador pasivo mediante el periférico LEDC.
+ * @brief Emite un tono en el zumbador. Bloquea a la tarea durante duration_ms.
  */
 esp_err_t hal_buzzer_beep(uint32_t freq_hz, uint32_t duration_ms);
 
 /**
- * @brief Actualiza los indicadores LED Rojo (alarma/bloqueado) y Verde (acceso concedido).
+ * @brief Enciende o apaga los LED rojo (armado / alarma) y verde (acceso concedido).
  */
 esp_err_t hal_leds_set(bool red_on, bool green_on);
 

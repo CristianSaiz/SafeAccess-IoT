@@ -6,24 +6,25 @@
 #include "app_types.h"
 
 /**
- * @brief Inicializa ADC1 con calibración eFuse, GPIOs con ISR (PIR/Timbre),
- *        pines del HC-SR04 y receptor infrarrojo RMT.
+ * @brief Inicializa el ADC de la LDR, el HC-SR04, las interrupciones del PIR y del
+ *        timbre (que se envían a intr_queue) y el receptor IR por RMT.
  */
 esp_err_t hal_sensors_init(QueueHandle_t intr_queue);
 
 /**
- * @brief Lee la tensión de la LDR en milivoltios usando ADC1_CH6 calibrado.
+ * @brief Lee la tensión de la LDR en milivoltios.
  */
 esp_err_t hal_ldr_read_mv(int *out_mv);
 
 /**
- * @brief Dispara pulso de 10 us en HC-SR04 y mide la distancia en centímetros.
+ * @brief Mide la distancia con el HC-SR04. Devuelve 400 cm si el eco no empieza en 6 ms.
+ *        Espera activa: puede tardar hasta unos 31 ms.
  */
 esp_err_t hal_ultrasonic_measure_cm(float *out_cm);
 
 /**
- * @brief Comprueba de forma no bloqueante si se ha recibido una trama IR NEC
- *        y acumula dígitos hasta formar un PIN de 4 caracteres.
+ * @brief Sin bloquear, procesa la última trama IR recibida y acumula dígitos.
+ *        Devuelve true cuando hay 4 dígitos y los copia en out_pin_4digits (5 bytes).
  */
 bool hal_ir_poll_pin(char *out_pin_4digits);
 

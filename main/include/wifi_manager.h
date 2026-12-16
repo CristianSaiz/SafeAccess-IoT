@@ -5,24 +5,23 @@
 #include "app_types.h"
 
 /**
- * @brief Monta la partición SPIFFS, carga wifi_config.txt e inicializa las interfaces
- *        esp_netif STA y AP una única vez en todo el ciclo de vida del firmware.
+ * @brief Monta SPIFFS, carga wifi_config.txt y prepara la pila de red y el driver Wi-Fi.
  */
 esp_err_t wifi_manager_init(void);
 
 /**
- * @brief Obtiene una copia segura de la configuración cargada desde SPIFFS.
+ * @brief Copia la configuración cargada.
  */
 void wifi_manager_get_config(sys_config_t *out_cfg);
 
 /**
- * @brief Devuelve la cadena con la dirección IP actual (STA o SoftAP).
+ * @brief IP actual: la obtenida en modo STA o 192.168.4.1 en el punto de acceso.
  */
 const char* wifi_manager_get_ip(void);
 
 /**
- * @brief Tarea de gestión de red (Core 0): intenta conexión STA con Modem-Sleep
- *        y conmuta automáticamente a Failover (SoftAP + HTTP + BLE) tras N fallos.
+ * @brief Conecta en modo STA y, tras 5 reintentos fallidos, levanta el punto de acceso
+ *        de configuración con el portal HTTP.
  */
 void vTask_WiFi_Manager(void *pvParameters);
 

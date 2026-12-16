@@ -18,11 +18,12 @@ esp_err_t hal_actuators_init(void)
     };
     ESP_ERROR_CHECK(gpio_config(&out_conf));
 
+    /* Cerradura cerrada y LED rojo (armado) desde el arranque */
     ESP_ERROR_CHECK(gpio_set_level(PIN_RELAY_LOCK, 0));
     ESP_ERROR_CHECK(gpio_set_level(PIN_LED_RED, 1));
     ESP_ERROR_CHECK(gpio_set_level(PIN_LED_GREEN, 0));
 
-    /* Configuración LEDC PWM para Zumbador Pasivo (GPIO 18) */
+    /* El zumbador es pasivo: el tono lo genera el PWM */
     ledc_timer_config_t ledc_timer = {
         .speed_mode       = LEDC_LOW_SPEED_MODE,
         .timer_num        = LEDC_TIMER_0,
@@ -47,6 +48,8 @@ esp_err_t hal_actuators_init(void)
     return ESP_OK;
 }
 
+/* Supone un módulo de relé activo a nivel alto. Con uno activo a nivel bajo
+ * la cerradura quedaría abierta en reposo. */
 esp_err_t hal_relay_set(bool open)
 {
     return gpio_set_level(PIN_RELAY_LOCK, open ? 1 : 0);
@@ -63,7 +66,7 @@ esp_err_t hal_buzzer_beep(uint32_t freq_hz, uint32_t duration_ms)
 {
     if (freq_hz > 0) {
         ledc_set_freq(LEDC_LOW_SPEED_MODE, LEDC_TIMER_0, freq_hz);
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, 512); /* 50% duty cycle */
+        ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, 512); /* 50 % con resolución de 10 bits */
         ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
         vTaskDelay(pdMS_TO_TICKS(duration_ms));
     }

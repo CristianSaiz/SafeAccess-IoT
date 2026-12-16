@@ -8,6 +8,7 @@
 #include <stdlib.h>
 
 static const char *TAG = "MQTT_TB";
+#define RPC_REQUEST_TOPIC   "v1/devices/me/rpc/request/"
 static esp_mqtt_client_handle_t s_mqtt_client = NULL;
 static bool s_mqtt_connected = false;
 
@@ -17,7 +18,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
     switch ((esp_mqtt_event_id_t)event_id) {
         case MQTT_EVENT_CONNECTED:
             s_mqtt_connected = true;
-            esp_mqtt_client_subscribe(s_mqtt_client, "v1/devices/me/rpc/request/+", 1);
+            esp_mqtt_client_subscribe(s_mqtt_client, RPC_REQUEST_TOPIC "+", 1);
             ESP_LOGI(TAG, "Conectado a ThingsBoard Cloud y suscrito a canal RPC");
             break;
 
@@ -27,7 +28,9 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             break;
 
         case MQTT_EVENT_DATA:
-            if (strncmp(event->topic, "v1/devices/me/rpc/request/", 26) == 0) {
+            /* El topic no termina en '\0' y falta en los fragmentos de un mensaje largo */
+            if (event->topic != NULL && event->topic_len >= (int)strlen(RPC_REQUEST_TOPIC) &&
+                strncmp(event->topic, RPC_REQUEST_TOPIC, strlen(RPC_REQUEST_TOPIC)) == 0) {
                 cJSON *root = cJSON_ParseWithLength(event->data, event->data_len);
                 if (root) {
                     cJSON *method = cJSON_GetObjectItem(root, "method");
@@ -47,14 +50,9 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
     }
 }
 
-esp_err_t mqtt_tb_init(void)
-{
-    return ESP_OK;
-}
-
 void vTask_MQTT_ThingsBoard(void *pvParameters)
 {
-    /* Esperar conexión Wi-Fi STA antes de arrancar el cliente MQTT */
+    /* El cliente MQTT se arranca una sola vez, con la primera conexión STA */
     xEventGroupWaitBits(eg_system_events, WIFI_CONNECTED_BIT, pdFALSE, pdTRUE, portMAX_DELAY);
 
     sys_config_t cfg;
@@ -85,7 +83,6 @@ void vTask_MQTT_ThingsBoard(void *pvParameters)
                 char *json_str = cJSON_PrintUnformatted(root);
                 if (json_str != NULL) {
                     esp_mqtt_client_publish(s_mqtt_client, "v1/devices/me/telemetry", json_str, 0, 1, 0);
-                    /* Liberar buffer devuelto por cJSON */
                     free(json_str);
                 }
                 cJSON_Delete(root);

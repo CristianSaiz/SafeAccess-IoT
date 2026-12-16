@@ -20,7 +20,6 @@ static rmt_symbol_word_t s_rmt_raw_symbols[64];
 static char s_pin_buffer[5] = {0};
 static int s_pin_idx = 0;
 
-/* ISR para eventos de GPIO */
 static void IRAM_ATTR gpio_isr_handler(void *arg)
 {
     uint32_t gpio_num = (uint32_t)arg;
@@ -37,7 +36,6 @@ static void IRAM_ATTR gpio_isr_handler(void *arg)
     }
 }
 
-/* --- Callback RMT RX en ISR --- */
 static bool IRAM_ATTR rmt_rx_done_callback(rmt_channel_handle_t channel, const rmt_rx_done_event_data_t *edata, void *user_data)
 {
     BaseType_t high_task_wakeup = pdFALSE;
@@ -51,7 +49,7 @@ esp_err_t hal_sensors_init(QueueHandle_t intr_queue)
     if (intr_queue == NULL) return ESP_ERR_INVALID_ARG;
     s_intr_queue = intr_queue;
 
-    /* Configuración de ADC1_CH6 y calibración */
+    /* LDR en ADC1: el ADC2 no se puede leer con el Wi-Fi activo */
     adc_oneshot_unit_init_cfg_t init_config = {
         .unit_id = PIN_LDR_ADC_UNIT,
         .ulp_mode = ADC_ULP_MODE_DISABLE,
@@ -75,7 +73,7 @@ esp_err_t hal_sensors_init(QueueHandle_t intr_queue)
     }
 #endif
 
-    /* Configuración del sensor ultrasónico HC-SR04 */
+    /* HC-SR04 */
     gpio_config_t trig_conf = {
         .pin_bit_mask = (1ULL << PIN_HC_TRIG),
         .mode = GPIO_MODE_OUTPUT,
@@ -95,7 +93,7 @@ esp_err_t hal_sensors_init(QueueHandle_t intr_queue)
     };
     ESP_ERROR_CHECK(gpio_config(&echo_conf));
 
-    /* Configuración de interrupciones para PIR y timbre */
+    /* PIR y timbre por interrupción */
     gpio_config_t pir_conf = {
         .pin_bit_mask = (1ULL << PIN_PIR_SENSOR),
         .mode = GPIO_MODE_INPUT,
@@ -118,7 +116,7 @@ esp_err_t hal_sensors_init(QueueHandle_t intr_queue)
     ESP_ERROR_CHECK(gpio_isr_handler_add(PIN_PIR_SENSOR, gpio_isr_handler, (void *)PIN_PIR_SENSOR));
     ESP_ERROR_CHECK(gpio_isr_handler_add(PIN_DOORBELL_BTN, gpio_isr_handler, (void *)PIN_DOORBELL_BTN));
 
-    /* Configuración del receptor IR mediante periférico RMT */
+    /* Receptor IR: el RMT captura los pulsos y la trama se decodifica por software */
     rmt_rx_channel_config_t rx_chan_cfg = {
         .clk_src = RMT_CLK_SRC_DEFAULT,
         .resolution_hz = 1000000, /* 1 MHz: 1 tick = 1 us */
@@ -161,7 +159,7 @@ esp_err_t hal_ultrasonic_measure_cm(float *out_cm)
 {
     if (out_cm == NULL) return ESP_ERR_INVALID_ARG;
 
-    /* Pulso Trigger de 10 us exactos */
+    /* Pulso de disparo de 10 us */
     gpio_set_level(PIN_HC_TRIG, 0);
     ets_delay_us(2);
     gpio_set_level(PIN_HC_TRIG, 1);
@@ -187,7 +185,7 @@ esp_err_t hal_ultrasonic_measure_cm(float *out_cm)
     return ESP_OK;
 }
 
-/* Decodificador ligero de comando NEC a dígito numérico ('0'-'9') */
+/* Devuelve el dígito ('0'-'9') de una trama NEC, o 0 si la tecla no es un dígito */
 static char decode_nec_symbols(const rmt_symbol_word_t *syms, size_t num)
 {
     if (num < 34) return 0;
@@ -199,7 +197,7 @@ static char decode_nec_symbols(const rmt_symbol_word_t *syms, size_t num)
         }
     }
     uint8_t cmd = (code >> 16) & 0xFF;
-    /* Tabla estándar de mandos NEC de kit de laboratorio + fallback modular */
+    /* Códigos del mando NEC del kit de laboratorio */
     switch (cmd) {
         case 0x16: return '0';
         case 0x0C: return '1';
@@ -211,7 +209,7 @@ static char decode_nec_symbols(const rmt_symbol_word_t *syms, size_t num)
         case 0x42: return '7';
         case 0x52: return '8';
         case 0x4A: return '9';
-        default:   return '0' + (cmd % 10);
+        default:   return 0;
     }
 }
 
@@ -229,7 +227,7 @@ bool hal_ir_poll_pin(char *out_pin_4digits)
 
         if (digit >= '0' && digit <= '9') {
             s_pin_buffer[s_pin_idx++] = digit;
-            ESP_LOGI(TAG, "Digito IR capturado: %c (%d/4)", digit, s_pin_idx);
+            ESP_LOGI(TAG, "Tecla IR recibida (%d/4)", s_pin_idx);
             if (s_pin_idx >= 4) {
                 s_pin_buffer[4] = '\0';
                 strncpy(out_pin_4digits, s_pin_buffer, 5);

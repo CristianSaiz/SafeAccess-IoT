@@ -1,27 +1,26 @@
-# --- Memoria Flash y Tabla de Particiones ---
+# Flash de 4 MB con la tabla de particiones del proyecto
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 
-# --- Soporte Rollback para Esquema Dual-OTA ---
+# Rollback de la imagen si una actualización OTA no llega a confirmarse
 CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 
-# --- Planificador FreeRTOS y Determinismo Temporal (1 tick = 1 ms) ---
+# Tick de 1 ms
 CONFIG_FREERTOS_HZ=1000
 
-# --- Task Watchdog Timer (TWDT) para Hardening Industrial ---
+# Task watchdog de 5 s (solo avisa: no está activado CONFIG_ESP_TASK_WDT_PANIC)
 CONFIG_ESP_TASK_WDT_EN=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
 CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=y
 CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=y
 
-# --- Pila Bluetooth Low Energy (NimBLE) para Provisión Dual ---
+# Pila BLE NimBLE (se arranca en el modo de configuración)
 CONFIG_BT_ENABLED=y
 CONFIG_BT_NIMBLE_ENABLED=y
 
-# --- Seguridad en Transporte (Mozilla CA Certificate Bundle para Telegram/OTA) ---
+# Certificados raíz para las conexiones HTTPS (Telegram y OTA)
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
 
-# --- Gestión de Consumo y Modem-Sleep Wi-Fi ---
 CONFIG_ESP_WIFI_STA_DISCONNECTED_PM_ENABLE=y

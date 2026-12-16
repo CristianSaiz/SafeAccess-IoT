@@ -4,13 +4,14 @@
 #include "esp_err.h"
 
 /**
- * @brief Verifica la partición de arranque y confirma la validez de la imagen OTA
- *        cancelando el rollback automático tras comprobar periféricos.
+ * @brief Si la imagen en ejecución está pendiente de verificar tras una OTA,
+ *        la marca como válida y cancela el rollback.
  */
 esp_err_t ota_manager_verify_boot(void);
 
 /**
- * @brief Tarea de supervisión de actualización inalámbrica HTTPS Dual-OTA.
+ * @brief Espera OTA_REQUEST_BIT y descarga el firmware de OTA_URL.
+ *        Ninguna tarea activa ese bit todavía.
  */
 void vTask_OTA(void *pvParameters);
 

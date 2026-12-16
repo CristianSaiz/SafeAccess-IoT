@@ -7,13 +7,12 @@
 #include "freertos/queue.h"
 #include "freertos/event_groups.h"
 
-/* --- Bits de Sincronización de Red (EventGroupHandle_t) --- */
+/* Bits de eg_system_events */
 #define WIFI_CONNECTED_BIT      BIT0
 #define WIFI_FAILOVER_AP_BIT    BIT1
 #define RPC_OPEN_DOOR_BIT       BIT2
-#define OTA_REQUEST_BIT         BIT3
+#define OTA_REQUEST_BIT         BIT3    /* Ninguna tarea lo activa todavía */
 
-/* --- Estados de la Máquina de Estados de Seguridad (Core 1) --- */
 typedef enum {
     SEC_STATE_ARMED_IDLE = 0,
     SEC_STATE_VERIFYING_PRESENCE,
@@ -22,7 +21,6 @@ typedef enum {
     SEC_STATE_SABOTAGE_ALERT
 } security_state_t;
 
-/* --- Tipos de Evento de Interrupción Hardware --- */
 typedef enum {
     INTR_EVT_PIR_MOTION = 0,
     INTR_EVT_DOORBELL_PRESS
@@ -33,7 +31,7 @@ typedef struct {
     int64_t timestamp_us;
 } gpio_intr_event_t;
 
-/* --- Contrato de Telemetría y UI (Cola de longitud 1: Overwrite / Peek) --- */
+/* Estado que publica la FSM en q_telemetry_ui; lo leen la OLED y MQTT */
 typedef struct {
     security_state_t state;
     float distance_cm;
@@ -44,7 +42,7 @@ typedef struct {
     char ip_addr[16];
 } telemetry_msg_t;
 
-/* --- Contrato de Alerta para Videoverificación Telegram --- */
+/* Alerta que la FSM envía a la tarea de Telegram */
 typedef struct {
     float trigger_distance_cm;
     int trigger_ldr_mv;
@@ -53,7 +51,7 @@ typedef struct {
     char reason[64];
 } intrusion_alert_t;
 
-/* --- Estructura de Configuración Persistente (SPIFFS / Portal Cautivo) --- */
+/* Configuración leída de /spiffs/wifi_config.txt */
 typedef struct {
     char wifi_ssid[32];
     char wifi_pass[64];
@@ -63,9 +61,9 @@ typedef struct {
     char cam_ip[32];
     char ir_pin[16];
     char ota_url[128];
+    char ap_pass[64];
 } sys_config_t;
 
-/* --- Handles Globales IPC Expuestos --- */
 extern QueueHandle_t q_gpio_events;
 extern QueueHandle_t q_telemetry_ui;
 extern QueueHandle_t q_telegram_alerts;

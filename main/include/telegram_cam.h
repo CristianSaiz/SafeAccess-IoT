@@ -4,13 +4,13 @@
 #include "esp_err.h"
 
 /**
- * @brief Inicializa el subsistema de videoverificación móvil.
+ * @brief Silencia los logs de esp_http_client, que incluirían la URL con el token del bot.
  */
 esp_err_t telegram_cam_init(void);
 
 /**
- * @brief Tarea bajo demanda (Core 0): descarga fotograma JPEG del smartphone en RAM
- *        y lo envía mediante multipart/form-data a la API HTTPS de Telegram.
+ * @brief Por cada alerta de q_telegram_alerts, descarga una foto de la cámara IP
+ *        y la envía a Telegram.
  */
 void vTask_Telegram_Photo(void *pvParameters);
 

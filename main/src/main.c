@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
@@ -19,7 +18,6 @@
 
 static const char *TAG = "SAFEACCESS_MAIN";
 
-/* Instanciación de Handles IPC Globales */
 QueueHandle_t q_gpio_events = NULL;
 QueueHandle_t q_telemetry_ui = NULL;
 QueueHandle_t q_telegram_alerts = NULL;
@@ -27,9 +25,9 @@ EventGroupHandle_t eg_system_events = NULL;
 
 void app_main(void)
 {
-    ESP_LOGI(TAG, "=== Iniciando Firmware SafeAccess-IoT (ESP32 Dual-Core) ===");
+    ESP_LOGI(TAG, "Iniciando SafeAccess-IoT");
 
-    /* Inicialización de NVS */
+    /* El driver Wi-Fi guarda su calibración en NVS */
     esp_err_t ret = nvs_flash_init();
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_ERROR_CHECK(nvs_flash_erase());
@@ -37,9 +35,8 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(ret);
 
-    /* Creación de colas y grupo de eventos */
     q_gpio_events     = xQueueCreate(10, sizeof(gpio_intr_event_t));
-    q_telemetry_ui    = xQueueCreate(1, sizeof(telemetry_msg_t)); /* Buzón de longitud 1 */
+    q_telemetry_ui    = xQueueCreate(1, sizeof(telemetry_msg_t)); /* Solo el último estado */
     q_telegram_alerts = xQueueCreate(4, sizeof(intrusion_alert_t));
     eg_system_events  = xEventGroupCreate();
 
@@ -48,27 +45,24 @@ void app_main(void)
     configASSERT(q_telegram_alerts != NULL);
     configASSERT(eg_system_events != NULL);
 
-    /* Inicialización de periféricos y drivers */
+    /* app_main corre en Core 0, así que las interrupciones de GPIO, RMT e I2C quedan en ese núcleo */
     ESP_ERROR_CHECK(hal_actuators_init());
     ESP_ERROR_CHECK(hal_sensors_init(q_gpio_events));
     ESP_ERROR_CHECK(oled_ui_init());
     ESP_ERROR_CHECK(wifi_manager_init());
-    ESP_ERROR_CHECK(mqtt_tb_init());
     ESP_ERROR_CHECK(telegram_cam_init());
-    ESP_ERROR_CHECK(security_fsm_init());
+    /* Tras una OTA, la imagen solo se da por buena si todo lo anterior ha arrancado */
     ESP_ERROR_CHECK(ota_manager_verify_boot());
 
-    /* Creación de tareas FreeRTOS fijadas a núcleo */
-    /* Tareas en Core 1 (control de accesos y pantalla) */
+    /* Core 1: seguridad y pantalla. Core 0: red */
     xTaskCreatePinnedToCore(vTask_Security_FSM, "vTask_Security_FSM", 4096, NULL, 10, NULL, 1);
     xTaskCreatePinnedToCore(vTask_OLED_UI,      "vTask_OLED_UI",      3072, NULL, 3,  NULL, 1);
 
-    /* Tareas en Core 0 (red, ThingsBoard, Telegram y OTA) */
     xTaskCreatePinnedToCore(vTask_WiFi_Manager,     "vTask_WiFi_Mgr",     4096, NULL, 6, NULL, 0);
     xTaskCreatePinnedToCore(vTask_MQTT_ThingsBoard, "vTask_MQTT_TB",      4096, NULL, 5, NULL, 0);
     xTaskCreatePinnedToCore(vTask_Telegram_Photo,   "vTask_Telegram_Cam", 8192, NULL, 5, NULL, 0);
     xTaskCreatePinnedToCore(vTask_OTA,              "vTask_OTA",          8192, NULL, 4, NULL, 0);
 
-    ESP_LOGI(TAG, "Secuencia de arranque completada. Heap libre interno: %lu bytes",
+    ESP_LOGI(TAG, "Arranque completado. Heap interno libre: %lu bytes",
              esp_get_free_internal_heap_size());
 }
